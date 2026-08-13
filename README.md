@@ -27,6 +27,10 @@ That's it. Data updates daily via GitHub Actions (`.github/workflows/update-nav.
 Backfill history for the schemes you care about (AMFI only has today's data):
 `npm run backfill -- 119551 120716`
 
+Fastest full-history setup (37M rows, ~2 min, instead of a multi-hour crawl):
+download `funds.db.zst` from [captn3m0/historical-mf-data releases](https://github.com/captn3m0/historical-mf-data/releases),
+run `zstd -d funds.db.zst`, then `npm run import:dataset -- funds.db`.
+
 ## Production (Supabase)
 
 1. Create a free Supabase project.

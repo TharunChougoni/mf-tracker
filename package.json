@@ -10,6 +10,7 @@
     "start": "next start",
     "update": "node --env-file-if-exists=.env scripts/update-db.mjs",
     "backfill": "node --env-file-if-exists=.env scripts/backfill.mjs",
+    "import:dataset": "node --env-file-if-exists=.env scripts/import-dataset.mjs",
     "db:init": "node --env-file-if-exists=.env scripts/db-init.mjs",
     "typecheck": "tsc --noEmit"
   },

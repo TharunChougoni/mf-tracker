@@ -94,6 +94,7 @@ app/api/*/route.js      (JSON API read-only)
 | `npm run backfill -- --file=codes.txt` | same, codes from a file (one per line, `#` comments) |
 | `npm run backfill -- --all` | one-time crawl: full history for ALL schemes not yet done (resumable, ~3-4h) |
 | `BACKFILL_LIMIT=50 npm run backfill -- --all` | test-run: only process N schemes |
+| `npm run import:dataset -- funds.db` | FAST path: import the full-history archive (37M rows in ~2 min, see below) |
 | `npm run db:init`    | apply schema to Postgres (SQLite does it automatically)   |
 | `npm run build`      | production build                                          |
 | `npm run typecheck`  | TypeScript check                                          |
@@ -136,6 +137,20 @@ one-time crawl of every scheme use `npm run backfill -- --all` — it is resumab
 (`schemes.backfilled_at` marks done codes; re-running continues where it left off) and
 paced at ~2 req/s so it takes ~3-4 hours for all ~14k schemes (~25-40M NAV rows,
 1.5-2.5 GB). Do not run multiple backfill processes at once.
+
+**FAST PATH - import the pre-built dataset** (do this instead of a full crawl):
+the community archive `captn3m0/historical-mf-data` publishes a complete SQLite dump
+(`funds.db.zst`, ~360 MB, daily releases). It holds ~37M NAV rows for 38k schemes back
+to 2006, dates already ISO:
+
+1. Download: pick the latest release asset from
+   `https://github.com/captn3m0/historical-mf-data/releases`
+2. Decompress: `zstd -d funds.db.zst` (needs the `zstd` tool)
+3. Import: `npm run import:dataset -- funds.db` (~2 minutes for 37M rows)
+4. Catch gaps: `npm run backfill -- --all` (fast now - only new NFOs the dataset lacks)
+
+This is the recommended setup path for anyone cloning the repo. The dataset is MIT
+licensed; it includes closed/dead schemes, which is fine - `nav_daily` keeps everything.
 
 **Sizing note**: a fully backfilled DB (all schemes, all history) is ~2 GB. It does NOT
 fit in Supabase's free 500 MB tier. Local SQLite handles it fine. For a free cloud home
