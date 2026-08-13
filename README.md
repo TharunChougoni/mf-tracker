@@ -4,7 +4,43 @@ Indian mutual fund NAV data: a free backend that downloads AMFI's daily NAV dump
 stores full history, and serves it as JSON. Built to be shared — the repo is
 self-documenting for AI coding agents (see `AGENTS.md`).
 
-## Quick start (no accounts needed)
+## The database (production)
+
+Hosted on **CockroachDB Serverless** (free tier: 10 GiB + 50M RUs/month), region
+`ap-south-1` (Mumbai). Cockroach speaks the Postgres wire protocol, so any Postgres
+client/tool works.
+
+**What's in it:** ~36.7M NAV rows across ~37.5k funds, full history **2006-04-01 →
+today**, refreshed daily at ~22:00 IST by a GitHub Actions cron.
+
+**How to connect** — three users, pick the right one:
+
+| Users | Permissions |
+| --- | --- |
+| `tharun` (admin) — **never share** | everything, incl. DROP / CREATE USER |
+| `writer` | SELECT/INSERT/UPDATE/DELETE on `schemes` + `nav_daily` (no DDL) |
+| `readonly` | SELECT only |
+
+Connection string shape (fill in the password you were given):
+
+```
+postgresql://<user>:<password>@palm-plover-31888.j77.aws-ap-south-1.cockroachlabs.cloud:26257/defaultdb?sslmode=verify-full
+```
+
+`sslmode=verify-full` needs the cluster CA cert once:
+
+```bash
+curl --create-dirs -o ~/.postgresql/root.crt 'https://cockroachlabs.cloud/clusters/<CLUSTER_ID>/cert'
+```
+
+(Simpler but less strict alternative: swap `verify-full` for `require` — still TLS, skips cert verification.)
+
+**Security notes:**
+- The admin password is a full cluster credential. It lives only in `.env` (gitignored) and GitHub repo secrets — never commit it or paste it into shared docs.
+- `writer` and `readonly` are scoped to just the two tables; they can't drop, alter, or manage users.
+- The REST API (below) is read-only by design and is the recommended way for agents to consume data — no DB credentials needed at all.
+
+## Quick start (local, no accounts needed)
 
 ```bash
 npm install
@@ -12,9 +48,7 @@ npm run dev        # http://localhost:3000 (temporary search/chart UI)
 npm run update     # fetch today's NAVs into a local SQLite DB
 ```
 
-Data updates daily via GitHub Actions (`.github/workflows/update-nav.yml`).
-
-## Full history (recommended)
+## Full history (for anyone rebuilding locally)
 
 AMFI's daily file only has today's NAVs. For complete history, import the community
 archive once:
@@ -35,14 +69,11 @@ npm run import:dataset -- funds.db    # ~37M rows in ~2 min
 | `GET /api/latest?codes=119551,120716` | latest NAV for many schemes |
 | `GET /api/returns/119551?period=1y` | returns (1m/6m/1y/3y/5y/all) |
 
-## Production (CockroachDB Serverless — free tier fits the full dataset)
+## Loading the cloud DB (owner)
 
-1. Create a free cluster at cockroachlabs.cloud (10 GiB + 50M RUs/month free).
-2. Copy the connection string (Connect → General connection string) and set it as
-   `DATABASE_URL`. Download the CA cert to `~/.postgresql/root.crt` (for `sslmode=verify-full`).
-3. `npm run db:init` (applies schema)
-4. Load history: `npm run upload:cockroach` (streaming INSERT, ~2-4h, resumable).
-5. Add `DATABASE_URL` and `CRDB_CERT_URL` as GitHub repo secrets so the daily cron updates
-   the cloud DB.
+One-shot bulk load is a GitHub Actions workflow (`load-cockroach`) that downloads the
+dataset, builds CSVs, and runs a server-side `IMPORT` — no local machine needed. Daily
+incremental updates are the `update-nav` cron. Both need `DATABASE_URL` and
+`CRDB_CERT_URL` repo secrets.
 
 Full details for agents: `AGENTS.md`.

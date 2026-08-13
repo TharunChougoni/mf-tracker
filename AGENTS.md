@@ -39,6 +39,13 @@ DATABASE_URL=postgresql://tharun:PASSWORD@palm-plover-XXX.j77.aws-ap-south-1.coc
   (the cert URL above) so the runner can fetch the CA cert — see `update-nav.yml`.
 - Apply the schema once with `npm run db:init`.
 
+**Access control (production)**: three SQL users on the CockroachDB cluster —
+`tharun` (admin: full control, owner + cron only, never shared), `writer`
+(SELECT/INSERT/UPDATE/DELETE on `schemes` + `nav_daily`, no DDL), and `readonly`
+(SELECT only). Friends get `writer` or `readonly`, never admin. The REST API is
+read-only by design and is the recommended way for agents to read data without any DB
+credential.
+
 **How code picks the DB**: `lib/db.js` checks `DATABASE_URL`. If it starts with
 `postgres://` or `postgresql://` it uses `pg` (Postgres AND CockroachDB); otherwise it uses
 `better-sqlite3` (local). Same schema, same queries.
