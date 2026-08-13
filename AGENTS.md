@@ -92,6 +92,8 @@ app/api/*/route.js      (JSON API read-only)
 | `npm run update`     | fetch AMFI + update the DB (works locally, no env needed) |
 | `npm run backfill -- 119551 120716` | pull full history for specific schemes from mfapi.in (free) |
 | `npm run backfill -- --file=codes.txt` | same, codes from a file (one per line, `#` comments) |
+| `npm run backfill -- --all` | one-time crawl: full history for ALL schemes not yet done (resumable, ~3-4h) |
+| `BACKFILL_LIMIT=50 npm run backfill -- --all` | test-run: only process N schemes |
 | `npm run db:init`    | apply schema to Postgres (SQLite does it automatically)   |
 | `npm run build`      | production build                                          |
 | `npm run typecheck`  | TypeScript check                                          |
@@ -128,10 +130,18 @@ return JSON. Use `?` placeholders, dates as ISO strings.
 `update-nav` workflow from the Actions tab (production DB).
 
 **Backfill history for a scheme**: NAV history lives in `nav_daily` only from the day
-this pipeline started. For older history use `npm run backfill -- <codes>` — it pulls
-the full history from `https://api.mfapi.in/mf/{code}` (free, unofficial, no key) and
-upserts it. Be polite: it's rate-limited with a 300ms delay between schemes; do not
-run it for all 14k schemes, only the ones you care about.
+this pipeline started. Use `npm run backfill -- <codes>` (or `-- --file=codes.txt`) to pull
+full history from `https://api.mfapi.in/mf/{code}` (free, unofficial, no key). For a full
+one-time crawl of every scheme use `npm run backfill -- --all` — it is resumable
+(`schemes.backfilled_at` marks done codes; re-running continues where it left off) and
+paced at ~2 req/s so it takes ~3-4 hours for all ~14k schemes (~25-40M NAV rows,
+1.5-2.5 GB). Do not run multiple backfill processes at once.
+
+**Sizing note**: a fully backfilled DB (all schemes, all history) is ~2 GB. It does NOT
+fit in Supabase's free 500 MB tier. Local SQLite handles it fine. For a free cloud home
+that fits, Turso (SQLite-compatible, multi-GB free tier) is the option; the DB layer
+would need its client instead of better-sqlite3. Don't commit the DB file to git —
+publish it as a GitHub Release asset instead if others need it.
 
 ## Rules (do not break these)
 

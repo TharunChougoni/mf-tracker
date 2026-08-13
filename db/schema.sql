@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS schemes (
   isin_div_reinvestment TEXT,                      -- ISIN for the dividend reinvestment option (may be '-')
   category              TEXT,                      -- bucket from NAVAll.txt, e.g. 'Open Ended Schemes(Debt Scheme - Banking and PSU Fund)'
   amc                   TEXT,                      -- asset management company, e.g. 'Aditya Birla Sun Life Mutual Fund'
-  updated_at            TEXT NOT NULL              -- ISO timestamp of last write (set in code, not by DB)
+  updated_at            TEXT NOT NULL,             -- ISO timestamp of last write (set in code, not by DB)
+  backfilled_at         TEXT                       -- ISO timestamp when full history was pulled from mfapi.in (NULL = not yet)
 );
 
 CREATE TABLE IF NOT EXISTS nav_daily (
