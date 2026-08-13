@@ -2,7 +2,7 @@
 // Usage:  npm run update
 // Deployed as a GitHub Actions cron (see .github/workflows/update-nav.yml).
 // Env: DATABASE_URL (optional; default = local SQLite)
-import { initDb, query, transaction } from "../lib/db.js";
+import { initDb, query, transaction, dbMode } from "../lib/db.js";
 import { parseNavAll } from "../lib/navParse.js";
 
 const SOURCES = [
@@ -31,7 +31,7 @@ async function fetchText() {
 }
 
 async function main() {
-  console.log(`DB mode: ${(await query("SELECT 1")).length === 0 ? "checking" : "ready"}`);
+  console.log(`DB mode: ${dbMode()}`);
   console.log("Fetching NAVAll.txt ...");
   const text = await fetchText();
   console.log(`  got ${(text.length / 1e6).toFixed(2)} MB`);
@@ -65,7 +65,15 @@ async function main() {
     });
   }
 
-  await transaction(stmts);
+  // Commit in chunks: a single 28k-statement transaction is fine for SQLite but
+  // heavy on Postgres/Cockroach (long-lived txn + intent buildup). 500 is a good size.
+  const CHUNK = 500;
+  for (let i = 0; i < stmts.length; i += CHUNK) {
+    await transaction(stmts.slice(i, i + CHUNK));
+    if ((i / CHUNK) % 10 === 0) {
+      console.log(`  ${Math.min(i + CHUNK, stmts.length)}/${stmts.length} statements committed`);
+    }
+  }
   console.log(`Upserted: ${schemes.length} schemes, ${navs.length} NAV rows (date ${fileDate}). Done.`);
 }
 

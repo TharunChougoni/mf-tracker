@@ -19,8 +19,8 @@ export async function GET(req) {
       );
     } else if (q) {
       rows = await query(
-        `SELECT code, name, amc, category FROM schemes WHERE name LIKE ? ORDER BY name LIMIT ?`,
-        [`%${q}%`, limit]
+        `SELECT code, name, amc, category FROM schemes WHERE lower(name) LIKE ? ORDER BY name LIMIT ?`,
+        [`%${q.toLowerCase()}%`, limit]
       );
     } else {
       rows = await query(

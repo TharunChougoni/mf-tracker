@@ -1,13 +1,13 @@
 // Root layout (required by Next.js). Frontend styling (Tailwind etc.) comes later.
 export const metadata = {
-  title: "MF Tracker API",
-  description: "Indian mutual fund NAV data backend",
+  title: "MF Tracker — Indian Mutual Fund NAVs",
+  description: "Indian mutual fund NAV data: search a scheme, view history and returns.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body style={{ fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "3rem auto", padding: "0 1rem" }}>{children}</body>
+      <body style={{ margin: 0, background: "#18181b" }}>{children}</body>
     </html>
   );
 }

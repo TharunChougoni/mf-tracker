@@ -1,7 +1,8 @@
 # Daily NAV update. Runs 22:00 IST (16:30 UTC) after AMFI publishes the day's NAVs.
-# For Postgres/Supabase: add a repo secret DATABASE_URL with the Supabase connection string.
-# Without it, this workflow has nothing to write to and will fail - that's expected;
-# local dev uses SQLite via `npm run update` instead.
+# Target DB is set via the DATABASE_URL repo secret. For CockroachDB (sslmode=verify-full)
+# the runner also needs the cluster CA cert — set a CRDB_CERT_URL secret to the cert URL
+# shown in Cockroach Cloud -> Connect -> Download CA Cert:
+#   https://cockroachlabs.cloud/clusters/<CLUSTER_ID>/cert
 name: update-nav
 
 on:
@@ -22,6 +23,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Download CockroachDB CA cert
+        env:
+          CRDB_CERT_URL: ${{ secrets.CRDB_CERT_URL }}
+        run: |
+          if [ -n "$CRDB_CERT_URL" ]; then
+            mkdir -p ~/.postgresql
+            curl -sSLo ~/.postgresql/root.crt "$CRDB_CERT_URL"
+          fi
       - run: node scripts/update-db.mjs
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -11,6 +11,9 @@
     "update": "node --env-file-if-exists=.env scripts/update-db.mjs",
     "backfill": "node --env-file-if-exists=.env scripts/backfill.mjs",
     "import:dataset": "node --env-file-if-exists=.env scripts/import-dataset.mjs",
+    "upload:cockroach": "node --env-file-if-exists=.env scripts/upload-cockroach.mjs",
+    "export:csv": "node scripts/export-csv.mjs",
+    "import:cockroach": "node --env-file-if-exists=.env scripts/import-cockroach.mjs",
     "db:init": "node --env-file-if-exists=.env scripts/db-init.mjs",
     "typecheck": "tsc --noEmit"
   },
