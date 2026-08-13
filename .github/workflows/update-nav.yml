@@ -1,4 +1,5 @@
-# Daily NAV update. Runs 22:00 IST (16:30 UTC) after AMFI publishes the day's NAVs.
+# Daily NAV update. Runs 12:00 IST (06:30 UTC) — fetches the previous day's NAVs
+# (AMFI publishes ~10 PM IST, so noon guarantees the file is live).
 # Target DB is set via the DATABASE_URL repo secret. For CockroachDB (sslmode=verify-full)
 # the runner also needs the cluster CA cert — set a CRDB_CERT_URL secret to the cert URL
 # shown in Cockroach Cloud -> Connect -> Download CA Cert:
@@ -7,7 +8,7 @@ name: update-nav
 
 on:
   schedule:
-    - cron: "30 16 * * *"   # 22:00 IST
+    - cron: "30 6 * * *"    # 12:00 IST
   workflow_dispatch:        # allow manual runs from the Actions tab
 
 permissions:
