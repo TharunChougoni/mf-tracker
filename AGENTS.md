@@ -152,11 +152,25 @@ to 2006, dates already ISO:
 This is the recommended setup path for anyone cloning the repo. The dataset is MIT
 licensed; it includes closed/dead schemes, which is fine - `nav_daily` keeps everything.
 
-**Sizing note**: a fully backfilled DB (all schemes, all history) is ~2 GB. It does NOT
-fit in Supabase's free 500 MB tier. Local SQLite handles it fine. For a free cloud home
-that fits, Turso (SQLite-compatible, multi-GB free tier) is the option; the DB layer
-would need its client instead of better-sqlite3. Don't commit the DB file to git —
-publish it as a GitHub Release asset instead if others need it.
+**Sizing note**: a fully backfilled DB (all schemes, all history) is ~3 GB. It does NOT
+fit in Supabase's free 500 MB tier. The free cloud home that fits it is **Turso**
+(SQLite-compatible, 5 GB free storage / 500M reads per month):
+
+1. Install CLI: `curl -sSfL https://get.turso.tech/install.sh | sh` (or AUR `turso-cli-bin`).
+2. `turso auth login` then `turso db create mf-tracker --location aws-ap-south-1` (Mumbai).
+3. Import the local DB: `sqlite3 data/mf.db .dump | turso db shell mf-tracker` (one-time, ~30-60 min for 3 GB).
+4. Token: `turso db tokens create mf-tracker`.
+5. App config: `DATABASE_URL=libsql://mf-tracker-YOURUSER.aws-ap-south-1.turso.io` + `TURSO_AUTH_TOKEN=...`
+   in `.env` locally and in GitHub Actions secrets for the daily update.
+6. `npm run db:init` applies the schema (Turso auto-migrates missing columns).
+
+`lib/db.js` supports all three backends with identical SQL; `?` placeholders are
+converted automatically. Turso writes are batched (max 100 statements per request),
+so the daily update works unchanged. Do NOT commit the token - it's a full-access
+database credential.
+
+Don't commit the DB file to git — publish it as a GitHub Release asset instead if
+others need it.
 
 ## Rules (do not break these)
 

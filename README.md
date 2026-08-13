@@ -31,11 +31,12 @@ Fastest full-history setup (37M rows, ~2 min, instead of a multi-hour crawl):
 download `funds.db.zst` from [captn3m0/historical-mf-data releases](https://github.com/captn3m0/historical-mf-data/releases),
 run `zstd -d funds.db.zst`, then `npm run import:dataset -- funds.db`.
 
-## Production (Supabase)
+## Production (Turso - fits the full dataset on free tier)
 
-1. Create a free Supabase project.
-2. Set `DATABASE_URL` to its Postgres connection string — locally in `.env`,
-   and as a GitHub repo secret for the daily update job.
-3. Run `npm run db:init` once (or paste `db/schema.sql` in Supabase's SQL editor).
+1. `turso auth login`, then `turso db create mf-tracker --location aws-ap-south-1`
+2. Import the local DB once: `sqlite3 data/mf.db .dump | turso db shell mf-tracker`
+3. `turso db tokens create mf-tracker` → set `DATABASE_URL=libsql://mf-tracker-<user>.aws-ap-south-1.turso.io`
+   and `TURSO_AUTH_TOKEN` in `.env` (local) and GitHub repo secrets (daily cron).
+4. `npm run db:init` (applies schema)
 
 Full details for agents: `AGENTS.md`.
