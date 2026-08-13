@@ -1,0 +1,64 @@
+# One-shot bulk load: full NAV history into CockroachDB, running on GitHub's runners
+# so it survives the local machine going offline. Trigger manually from the Actions tab
+# (or: gh workflow run load-cockroach).
+#
+# Flow: download captn3m0's dataset -> import to local SQLite -> export CSV -> split+gzip
+# -> upload parts to the public GitHub release -> server-side IMPORT INTO CockroachDB.
+# IMPORT is ~10-15 min and is latency-insensitive, unlike streaming INSERTs.
+#
+# Secrets required (repo -> Settings -> Secrets and variables -> Actions):
+#   DATABASE_URL    CockroachDB connection string (postgresql://...sslmode=verify-full)
+#   CRDB_CERT_URL   the cluster CA cert URL (https://cockroachlabs.cloud/clusters/<ID>/cert)
+name: load-cockroach
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Download + decompress dataset
+        run: |
+          curl -sSLo funds.db.zst "https://github.com/captn3m0/historical-mf-data/releases/download/v2026.08.13/funds.db.zst"
+          zstd -d funds.db.zst -o funds.db
+          ls -la funds.db
+
+      - name: Import into local SQLite (our schema)
+        run: node scripts/import-dataset.mjs funds.db
+
+      - name: Export CSV + split + gzip
+        run: |
+          node scripts/export-csv.mjs data/mf.db
+          cd data/export
+          split -d -a 1 -l 4600000 nav_daily.csv part_
+          for f in part_*; do gzip -1 -f "$f"; done
+          ls -la part_*.gz
+
+      - name: Upload CSVs to the public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create data-v1 --repo TharunChougoni/mf-tracker --title "NAV dataset v1" --notes "Full NAV history CSV parts for CockroachDB IMPORT." 2>/dev/null || true
+          cd data/export
+          gh release upload data-v1 part_*.gz --repo TharunChougoni/mf-tracker --clobber
+
+      - name: Fetch Cockroach CA cert
+        run: |
+          mkdir -p ~/.postgresql
+          curl -sSLo ~/.postgresql/root.crt "${{ secrets.CRDB_CERT_URL }}"
+
+      - name: IMPORT into Cockroach
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node scripts/import-cockroach.mjs
