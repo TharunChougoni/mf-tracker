@@ -68,6 +68,7 @@ npm run import:dataset -- funds.db    # ~37M rows in ~2 min
 | `GET /api/nav/119551` | full NAV history |
 | `GET /api/latest?codes=119551,120716` | latest NAV for many schemes |
 | `GET /api/returns/119551?period=1y` | returns (1m/6m/1y/3y/5y/all) |
+| `GET /api/schemes/122639/composition` | month-end allocation X-ray (AMC SEBI portfolio, ~10 day lag) |
 
 ## Loading the cloud DB (owner)
 

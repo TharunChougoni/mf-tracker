@@ -15,6 +15,7 @@
     "export:csv": "node scripts/export-csv.mjs",
     "import:cockroach": "node --env-file-if-exists=.env scripts/import-cockroach.mjs",
     "db:init": "node --env-file-if-exists=.env scripts/db-init.mjs",
+    "composition:update": "node --env-file-if-exists=.env scripts/update-composition.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,7 +24,8 @@
     "next": "^15.3.4",
     "pg": "^8.16.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

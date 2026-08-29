@@ -111,6 +111,7 @@ app/api/*/route.js      (JSON API read-only)
 | `npm install` | install dependencies |
 | `npm run dev` | dev server at http://localhost:3000 |
 | `npm run update` | fetch AMFI + upsert into the DB (uses `DATABASE_URL`) |
+| `npm run composition:update` | fetch latest AMC SEBI portfolios (PPFAS by default) and upsert X-ray |
 | `npm run db:init` | apply schema to Postgres/Cockroach (SQLite auto-applies) |
 | `npm run import:dataset -- funds.db` | FAST path: import the full-history archive (~37M rows in ~2 min) into local SQLite |
 | `npm run upload:cockroach -- [data/mf.db]` | stream local SQLite → Cockroach via INSERT (resumable, ~2-4h) |
@@ -131,6 +132,7 @@ All endpoints return JSON. Server-side only (Node runtime).
 | `GET /api/nav/{code}` | `from`, `to`, `limit` (ISO dates) | `{ code, name, series: [{date, nav}] }` oldest→newest |
 | `GET /api/latest` | `codes` (comma list, max 100) | `{ date, results: [{code, name, nav_date, nav}] }` |
 | `GET /api/returns/{code}` | `period`: `1m, 6m, 1y, 3y, 5y, all` | absolute + annualized return % |
+| `GET /api/schemes/{code}/composition` | — | month-end X-ray (equity/debt/cash, cap buckets, credit, maturity) |
 
 Example: `GET /api/returns/119551?period=1y`
 ```json

@@ -1,0 +1,38 @@
+# Monthly scheme composition from AMC SEBI portfolio workbooks.
+# AMCs publish by ~10th; run on the 12th 12:00 IST (06:30 UTC).
+name: update-composition
+
+on:
+  schedule:
+    - cron: "30 6 12 * *"   # 12:00 IST on the 12th
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Download CockroachDB CA cert
+        env:
+          CRDB_CERT_URL: ${{ secrets.CRDB_CERT_URL }}
+        run: |
+          if [ -n "$CRDB_CERT_URL" ]; then
+            mkdir -p ~/.postgresql
+            curl -sSLo ~/.postgresql/root.crt "$CRDB_CERT_URL"
+          fi
+      - name: Apply schema (composition table)
+        run: node scripts/db-init.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Load PPFAS monthly portfolios
+        run: node scripts/update-composition.mjs --amc=ppfas
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

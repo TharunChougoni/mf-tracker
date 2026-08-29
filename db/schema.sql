@@ -22,3 +22,29 @@ CREATE TABLE IF NOT EXISTS nav_daily (
 CREATE INDEX IF NOT EXISTS idx_nav_daily_date ON nav_daily(nav_date);
 CREATE INDEX IF NOT EXISTS idx_schemes_amc     ON schemes(amc);
 CREATE INDEX IF NOT EXISTS idx_schemes_category ON schemes(category);
+
+-- Month-end X-ray from AMC SEBI portfolio workbooks. One row per scheme (latest month).
+-- Percentages are 0–100 of NAV. Direct/Regular/IDCW of the same fund share the same numbers.
+CREATE TABLE IF NOT EXISTS scheme_composition (
+  code                    TEXT PRIMARY KEY REFERENCES schemes(code) ON DELETE CASCADE,
+  as_of                   TEXT,          -- portfolio date YYYY-MM-DD
+  source_url              TEXT,
+  equity                  REAL,
+  debt                    REAL,
+  cash                    REAL,          -- TREPS / repo / net receivables
+  commodity               REAL,          -- gold / silver
+  other                   REAL,
+  equity_large            REAL,
+  equity_mid              REAL,
+  equity_small            REAL,
+  equity_international    REAL,
+  equity_unclassified     REAL,          -- domestic equity ISIN not on the AMFI cap list
+  debt_sov_aaa            REAL,          -- Sovereign + AAA + A1+
+  debt_aa                 REAL,          -- AA+ / AA / AA-
+  debt_below_a            REAL,
+  debt_unclassified       REAL,
+  residual_maturity_days  REAL,
+  residual_maturity_range TEXT,          -- e.g. '0-3 months'
+  scheme_title            TEXT,          -- title as printed on the AMC sheet
+  updated_at              TEXT NOT NULL
+);
